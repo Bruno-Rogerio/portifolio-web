@@ -103,11 +103,7 @@ export function HoverCard({
       whileHover={{ y: -4 }}
       whileTap={{ scale: 0.99 }}
       transition={{ type: "spring", stiffness: 380, damping: 26 }}
-      className={cn(
-        "group relative rounded-3xl focus-within:outline-none",
-        "focus-within:ring-2 focus-within:ring-white/25 focus-within:ring-offset-2 focus-within:ring-offset-bg",
-        className,
-      )}
+      className={cn("group relative", className)}
       style={{
         transformStyle: "preserve-3d",
         WebkitTapHighlightColor: "transparent",
@@ -150,8 +146,6 @@ export function HoverCard({
         transition={{ type: "spring", stiffness: 260, damping: 22 }}
         style={{
           transformStyle: "preserve-3d",
-          backfaceVisibility: "hidden",
-          willChange: "transform",
         }}
       >
         {/* inner highlight that follows cursor */}

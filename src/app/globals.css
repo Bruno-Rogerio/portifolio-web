@@ -1,26 +1,41 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --brand: 59 130 246; /* azul */
+  --accent1: 168 85 247; /* roxo */
+  --accent2: 34 211 238; /* ciano */
+  --accent3: 245 158 11; /* âmbar */
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background:
+    radial-gradient(
+      900px circle at 15% 10%,
+      rgba(59, 130, 246, 0.2),
+      transparent 55%
+    ),
+    radial-gradient(
+      700px circle at 85% 30%,
+      rgba(99, 102, 241, 0.15),
+      transparent 55%
+    ),
+    rgb(var(--bg));
+  color: rgb(var(--text));
+}
+
+::selection {
+  background: rgba(59, 130, 246, 0.35);
+}
+
+/* Glass premium (bem mais bonito no dark) */
+.glass {
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  backdrop-filter: blur(12px);
 }

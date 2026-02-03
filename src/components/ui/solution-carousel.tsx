@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
 type Slide = { src: string; alt: string };
@@ -10,8 +11,10 @@ type Slide = { src: string; alt: string };
 export function SolutionCarousel({ images }: { images: Slide[] }) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const closeModalRef = useRef<HTMLButtonElement | null>(null);
+
   const [active, setActive] = useState(0);
   const [modalIndex, setModalIndex] = useState<number | null>(null);
+  const [mounted, setMounted] = useState(false);
 
   const safeImages = useMemo(() => images?.filter(Boolean) ?? [], [images]);
   const canPrev = active > 0;
@@ -22,6 +25,8 @@ export function SolutionCarousel({ images }: { images: Slide[] }) {
   const startX = useRef(0);
   const scrollLeft = useRef(0);
   const dragged = useRef(false);
+
+  useEffect(() => setMounted(true), []);
 
   function pauseCardTilt(paused: boolean) {
     window.dispatchEvent(
@@ -44,7 +49,6 @@ export function SolutionCarousel({ images }: { images: Slide[] }) {
         bestIdx = i;
       }
     }
-
     return bestIdx;
   }
 
@@ -57,7 +61,9 @@ export function SolutionCarousel({ images }: { images: Slide[] }) {
     if (!child) return;
 
     setActive(clamped);
-    el.scrollTo({ left: child.offsetLeft, behavior });
+
+    // scrollIntoView tende a ser mais confiável do que offsetLeft em alguns layouts com transform
+    child.scrollIntoView({ behavior, block: "nearest", inline: "start" });
   }
 
   function prev() {
@@ -121,7 +127,6 @@ export function SolutionCarousel({ images }: { images: Slide[] }) {
   function onControlPointerDownCapture(
     e: React.PointerEvent<HTMLButtonElement>,
   ) {
-    // Keeps parent wrappers (Link/card overlays) from hijacking pointer events.
     e.stopPropagation();
   }
 
@@ -134,7 +139,7 @@ export function SolutionCarousel({ images }: { images: Slide[] }) {
     action();
   }
 
-  // Always reset to first slide when the input image list changes.
+  // Reset to first slide when the list changes
   useEffect(() => {
     const el = trackRef.current;
     if (!el) return;
@@ -145,7 +150,7 @@ export function SolutionCarousel({ images }: { images: Slide[] }) {
     });
   }, [safeImages.length]);
 
-  // Prevent click firing after drag.
+  // Prevent click firing after drag (only inside the track)
   useEffect(() => {
     const el = trackRef.current;
     if (!el) return;
@@ -161,7 +166,7 @@ export function SolutionCarousel({ images }: { images: Slide[] }) {
     return () => el.removeEventListener("click", preventClick, true);
   }, []);
 
-  // Fail-safe for interrupted pointer interactions.
+  // Fail-safe for interrupted pointer interactions
   useEffect(() => {
     function release() {
       pauseCardTilt(false);
@@ -182,15 +187,12 @@ export function SolutionCarousel({ images }: { images: Slide[] }) {
     };
   }, []);
 
-  // Modal behavior.
+  // Modal behavior
   useEffect(() => {
     if (modalIndex === null) return;
 
     function onEsc(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setModalIndex(null);
-        pauseCardTilt(false);
-      }
+      if (e.key === "Escape") closeModal();
     }
 
     const prevOverflow = document.body.style.overflow;
@@ -202,6 +204,7 @@ export function SolutionCarousel({ images }: { images: Slide[] }) {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onEsc);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modalIndex]);
 
   if (safeImages.length === 0) return null;
@@ -254,27 +257,33 @@ export function SolutionCarousel({ images }: { images: Slide[] }) {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  aria-label={`Abrir imagem ${i + 1} em destaque`}
-                  onClick={() => openModal(i)}
-                  className={cn(
-                    "group/image relative block h-[320px] w-full cursor-zoom-in sm:h-[360px]",
-                    // foco mais “seguro” em cima de blur/gradiente/transform
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70",
-                  )}
-                >
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/[0.07] to-transparent" />
+                {/* Image area */}
+                <div className="relative h-[320px] w-full sm:h-[360px]">
+                  {/* Subtle overlay */}
+                  <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-white/[0.07] to-transparent" />
+
+                  {/* Actual image */}
                   <Image
                     src={img.src}
                     alt={img.alt}
                     fill
                     draggable={false}
-                    className="object-contain p-4 transition-transform duration-300 group-hover/image:scale-[1.01]"
+                    className="object-contain p-4"
                     sizes="(max-width: 1024px) 92vw, 640px"
                     priority={i === 0}
                   />
-                </button>
+
+                  {/* Full clickable overlay button */}
+                  <button
+                    type="button"
+                    aria-label={`Abrir imagem ${i + 1} em destaque`}
+                    onClick={() => openModal(i)}
+                    className={cn(
+                      "absolute inset-0 z-[2] cursor-zoom-in",
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70",
+                    )}
+                  />
+                </div>
               </div>
 
               <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted">
@@ -284,9 +293,9 @@ export function SolutionCarousel({ images }: { images: Slide[] }) {
           ))}
         </div>
 
-        {/* CONTROLS OVERLAY (always on top, only buttons clickable) */}
+        {/* CONTROLS OVERLAY */}
         {safeImages.length > 1 && (
-          <div className="pointer-events-none absolute inset-0 z-[200] flex items-center justify-between px-2">
+          <div className="pointer-events-none absolute inset-0 z-[300] flex items-center justify-between px-2">
             <button
               type="button"
               aria-label="Anterior"
@@ -343,47 +352,50 @@ export function SolutionCarousel({ images }: { images: Slide[] }) {
         ))}
       </div>
 
-      {/* modal */}
-      {modalImage && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Imagem ampliada: ${modalImage.alt}`}
-          onClick={closeModal}
-          className="fixed inset-0 z-[120] bg-black/85 p-4 backdrop-blur-sm sm:p-8"
-        >
-          <button
-            ref={closeModalRef}
-            type="button"
-            aria-label="Fechar imagem ampliada"
-            onClick={closeModal}
-            className={cn(
-              "absolute right-4 top-4 z-[130] inline-flex h-11 w-11 items-center justify-center rounded-full",
-              "border border-white/35 bg-black/70 text-white shadow-lg",
-              "transition hover:bg-black/85",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70",
-            )}
-          >
-            <X className="h-5 w-5" />
-          </button>
+      {/* MODAL via Portal (fixes transformed parent issues) */}
+      {mounted && modalImage && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Imagem ampliada: ${modalImage.alt}`}
+              onMouseDown={(e) => {
+                // close only when clicking the overlay itself
+                if (e.target === e.currentTarget) closeModal();
+              }}
+              className="fixed inset-0 z-[9999] bg-black/85 p-4 backdrop-blur-sm sm:p-8"
+            >
+              <button
+                ref={closeModalRef}
+                type="button"
+                aria-label="Fechar imagem ampliada"
+                onClick={closeModal}
+                className={cn(
+                  "absolute right-4 top-4 z-[10000] inline-flex h-11 w-11 items-center justify-center rounded-full",
+                  "border border-white/35 bg-black/70 text-white shadow-lg",
+                  "transition hover:bg-black/85",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70",
+                )}
+              >
+                <X className="h-5 w-5" />
+              </button>
 
-          <div
-            className="mx-auto flex h-full max-w-6xl items-center justify-center"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="relative h-[86vh] w-full">
-              <Image
-                src={modalImage.src}
-                alt={modalImage.alt}
-                fill
-                priority
-                className="object-contain"
-                sizes="100vw"
-              />
-            </div>
-          </div>
-        </div>
-      )}
+              <div className="mx-auto flex h-full max-w-6xl items-center justify-center">
+                <div className="relative h-[86vh] w-full">
+                  <Image
+                    src={modalImage.src}
+                    alt={modalImage.alt}
+                    fill
+                    priority
+                    className="object-contain"
+                    sizes="100vw"
+                  />
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

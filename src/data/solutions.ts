@@ -44,6 +44,22 @@ export const solutions: Solution[] = [
         src: "/solucoes/admin-banners.png",
         alt: "Gestão de banners e conteúdo do site",
       },
+      {
+        src: "/solucoes/cms-banners.png",
+        alt: "CMS de banners para páginas e campanhas",
+      },
+      {
+        src: "/solucoes/cms-blog-gerenciamento.png",
+        alt: "Gerenciamento de conteúdo de blog no CMS",
+      },
+      {
+        src: "/solucoes/campanhas-cupom-regras.png",
+        alt: "Regras de cupons e campanhas promocionais",
+      },
+      {
+        src: "/solucoes/campanhas-promocoes-fidelidade.png",
+        alt: "Promoções e fidelidade com regras de negócio",
+      },
     ],
   },
 

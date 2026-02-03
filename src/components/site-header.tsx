@@ -7,7 +7,7 @@ import { Mail, MessageCircle } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
-const WHATSAPP = "https://wa.me/55SEUNUMEROAQUI";
+const WHATSAPP = "https://wa.me/5511940372657";
 const EMAIL = "mailto:seuemail@dominio.com";
 
 function NavLink({

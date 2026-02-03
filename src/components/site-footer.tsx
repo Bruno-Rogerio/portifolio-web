@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Container } from "@/components/ui/container";
 import { Mail, MessageCircle, Sparkles } from "lucide-react";
 
-const WHATSAPP = "https://wa.me/55SEUNUMEROAQUI";
+const WHATSAPP = "https://wa.me/5511940372657";
 const EMAIL = "mailto:seuemail@dominio.com";
 
 export function SiteFooter() {

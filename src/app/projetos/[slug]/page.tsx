@@ -4,7 +4,7 @@ import { projects } from "@/data/projects";
 import { SectionTitle } from "@/components/ui/section-title";
 import { Button } from "@/components/ui/button";
 
-const WHATSAPP = "https://wa.me/55SEUNUMEROAQUI";
+const WHATSAPP = "https://wa.me/5511940372657";
 
 export default function ProjetoDetalhePage({
   params,

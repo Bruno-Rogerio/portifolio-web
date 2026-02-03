@@ -6,7 +6,7 @@ import { SolutionCarousel } from "@/components/ui/solution-carousel";
 import { getSolutionBySlug } from "@/data/solutions";
 import { Button } from "@/components/ui/button";
 
-const WHATSAPP = "https://wa.me/55SEUNUMEROAQUI";
+const WHATSAPP = "https://wa.me/5511940372657";
 const EMAIL = "mailto:seuemail@dominio.com";
 
 export default function SolucaoDetalhePage({

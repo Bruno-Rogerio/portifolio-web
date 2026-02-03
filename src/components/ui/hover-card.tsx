@@ -24,19 +24,39 @@ export function HoverCard({
 
   // pause tilt while interacting with carousel (drag/click)
   const [paused, setPaused] = useState(false);
+  const pauseTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     function onEvt(e: Event) {
       const ce = e as CustomEvent<{ paused: boolean }>;
-      setPaused(!!ce.detail?.paused);
+      const nextPaused = !!ce.detail?.paused;
+
+      if (pauseTimeoutRef.current) {
+        window.clearTimeout(pauseTimeoutRef.current);
+        pauseTimeoutRef.current = null;
+      }
+
+      setPaused(nextPaused);
+
+      // fail-safe for interrupted pointer events in nested carousels
+      if (nextPaused) {
+        pauseTimeoutRef.current = window.setTimeout(() => {
+          setPaused(false);
+          pauseTimeoutRef.current = null;
+        }, 650);
+      }
     }
 
     window.addEventListener("carousel:interacting", onEvt as EventListener);
-    return () =>
+    return () => {
+      if (pauseTimeoutRef.current) {
+        window.clearTimeout(pauseTimeoutRef.current);
+      }
       window.removeEventListener(
         "carousel:interacting",
         onEvt as EventListener,
       );
+    };
   }, []);
 
   const highlight = useMotionTemplate`
@@ -81,10 +101,16 @@ export function HoverCard({
       onMouseEnter={() => setActive(true)}
       onMouseLeave={onLeave}
       whileHover={{ y: -4 }}
+      whileTap={{ scale: 0.99 }}
       transition={{ type: "spring", stiffness: 380, damping: 26 }}
-      className={cn("group relative", className)}
+      className={cn(
+        "group relative rounded-3xl focus-within:outline-none",
+        "focus-within:ring-2 focus-within:ring-white/25 focus-within:ring-offset-2 focus-within:ring-offset-bg",
+        className,
+      )}
       style={{
         transformStyle: "preserve-3d",
+        WebkitTapHighlightColor: "transparent",
       }}
     >
       {/* outer glow */}
@@ -124,6 +150,8 @@ export function HoverCard({
         transition={{ type: "spring", stiffness: 260, damping: 22 }}
         style={{
           transformStyle: "preserve-3d",
+          backfaceVisibility: "hidden",
+          willChange: "transform",
         }}
       >
         {/* inner highlight that follows cursor */}
